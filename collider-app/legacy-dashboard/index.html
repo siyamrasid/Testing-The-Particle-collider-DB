@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collider DB – Event & Decay Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;700&family=Newsreader:opsz,wght@6..72,500;6..72,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/sql-wasm.js"></script>
+<style>
+:root{--bg:#eef1f5;--panel:#fff;--ink:#14202e;--mute:#5d6b7b;--line:#d5dce4;--acc:#0a7d8c;--hot:#d1432b;--soft:#e2f1f3;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1620;--panel:#16212d;--ink:#e6edf4;--mute:#92a1b1;--line:#27364a;--acc:#4cc3d3;--hot:#ff7a5c;--soft:#183440;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Instrument Sans',system-ui,sans-serif}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;margin:0;line-height:1.15}h2{font-size:26px;margin-bottom:4px}h3{font-size:19px;margin-bottom:8px}
+header{padding:28px 24px 0;max-width:1180px;margin:auto}header h1{font-size:40px}header p{color:var(--mute);margin:6px 0 16px;max-width:60ch}
+nav{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);max-width:1180px;margin:auto;padding:0 24px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:inherit;color:var(--mute);cursor:pointer}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--acc);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+main{max-width:1180px;margin:auto;padding:22px 24px 60px}.sub{color:var(--mute);margin:0 0 18px}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px;overflow:hidden}
+.stat b{display:block;font:700 34px Newsreader,serif}.stat span{color:var(--mute)}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}.bar i{display:block;height:14px;background:var(--acc);border-radius:2px}.bar em{font-style:normal;min-width:86px}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}label{display:flex;flex-direction:column;font-size:12px;color:var(--mute);gap:3px}
+input,select{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink);min-width:110px}
+.btn{font:inherit;font-weight:700;background:var(--acc);color:#fff;border:0;border-radius:6px;padding:8px 16px;cursor:pointer}.btn.alt{background:none;color:var(--ink);border:1px solid var(--line)}
+@media(prefers-color-scheme:dark){.btn{color:#04222a}}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--mute);font-weight:500}
+td.n{text-align:right;font-variant-numeric:tabular-nums}tr.hot td{background:color-mix(in srgb,var(--hot) 12%,transparent)}
+.tag{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;background:var(--soft);color:var(--acc);font-weight:700}.tag.hot{background:var(--hot);color:#fff}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;overflow-x:auto;font-size:12.5px;margin:10px 0}
+.plist{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}.plist button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:6px 12px;cursor:pointer}.plist button[aria-pressed=true]{border-color:var(--acc);background:var(--soft)}
+svg text{fill:var(--ink);font:12px 'Instrument Sans',sans-serif}.node rect{fill:var(--panel);stroke:var(--acc);stroke-width:1.5;rx:6}.node{cursor:pointer}.node:hover rect{fill:var(--soft)}.node.leaf rect{stroke:var(--mute);stroke-dasharray:3 2}.edge{fill:none;stroke:var(--line);stroke-width:1.6}
+.feed{max-height:380px;overflow:auto;font-size:14px}.feed div{padding:6px 10px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:10px}.feed .hot{background:color-mix(in srgb,var(--hot) 14%,transparent);font-weight:700}
+.note{font-size:13px;color:var(--mute);border-left:3px solid var(--acc);padding-left:10px;margin:0 0 14px}.big{font:700 44px Newsreader,serif}.hot-t{color:var(--hot)}
+</style></head><body>
+<header><h1>Collider DB</h1><p>Search CMS collision events, look up particles and follow what decays into what. Every number on this page comes from live SQL queries running in your browser.</p></header>
+<nav role="tablist" id="nav"></nav><main id="main"><p>Loading database…</p></main>
+<script>
+const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let db,DATA,massBins=null,timer=null;
+const SCHEMA=`
+CREATE TABLE run(run_id INTEGER PRIMARY KEY,run_number INTEGER NOT NULL UNIQUE,start_timestamp TEXT,end_timestamp TEXT,description TEXT);
+CREATE TABLE detector(detector_id INTEGER PRIMARY KEY,name TEXT NOT NULL,location TEXT,status TEXT);
+CREATE TABLE particle(particle_id INTEGER PRIMARY KEY,name TEXT NOT NULL,symbol TEXT,mass REAL CHECK(mass>=0),charge REAL,lifetime REAL,spin REAL);
+CREATE TABLE collisionevent(event_id INTEGER PRIMARY KEY,run_id INTEGER NOT NULL REFERENCES run,detector_id INTEGER NOT NULL REFERENCES detector,collision_timestamp TEXT,total_energy REAL CHECK(total_energy>=0),is_flagged INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE eventparticle(event_particle_id INTEGER PRIMARY KEY,event_id INTEGER NOT NULL REFERENCES collisionevent,particle_id INTEGER NOT NULL REFERENCES particle,momentum_x REAL,momentum_y REAL,momentum_z REAL,energy REAL CHECK(energy>=0));
+CREATE TABLE particledecay(decay_id INTEGER PRIMARY KEY,parent_particle_id INTEGER NOT NULL REFERENCES particle,child_particle_id INTEGER NOT NULL REFERENCES particle,branching_ratio REAL);
+CREATE TABLE flaggedevent(flag_id INTEGER PRIMARY KEY,event_id INTEGER NOT NULL REFERENCES collisionevent,trigger_reason TEXT,flagged_timestamp TEXT);
+CREATE TABLE live_event(event_id INTEGER PRIMARY KEY,run_id INT,detector_id INT,total_energy REAL CHECK(total_energy>=0),is_flagged INT DEFAULT 0);
+CREATE TABLE live_flag(event_id INT,reason TEXT);
+CREATE TRIGGER trg_live_flag AFTER INSERT ON live_event WHEN NEW.total_energy>50
+BEGIN UPDATE live_event SET is_flagged=1 WHERE event_id=NEW.event_id;
+INSERT INTO live_flag VALUES(NEW.event_id,'High energy: '||ROUND(NEW.total_energy,2)||' GeV exceeds 50 GeV');END;`;
+function Q(sql,p=[]){const st=db.prepare(sql);st.bind(p);const r=[];while(st.step())r.push(st.getAsObject());st.free();return r}
+async function boot(){
+ const [SQL,d]=await Promise.all([initSqlJs({locateFile:f=>'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.8.0/'+f}),fetch('data.json').then(r=>r.json())]);
+ DATA=d;db=new SQL.Database();db.run('PRAGMA foreign_keys=ON');db.run(SCHEMA);
+ for(const t of ['run','detector','particle','collisionevent','eventparticle','particledecay','flaggedevent']){
+  const n=d[t][0].length,st=db.prepare(`INSERT INTO ${t} VALUES(${Array(n).fill('?')})`);
+  // collisionevent/eventparticle stored column order matches schema
+  db.run('BEGIN');d[t].forEach(r=>st.run(r));db.run('COMMIT');st.free()}
+ fetch('dimuon.csv').then(r=>r.text()).then(t=>{const b=Array(60).fill(0);t.trim().split('\n').slice(1).forEach(l=>{const m=parseFloat(l.split(',').pop());if(m>=0&&m<120)b[Math.floor(m/2)]++});massBins=b;if(cur=='dash')show('dash')}).catch(()=>{});
+ nav();show('dash')}
+const TABS={dash:['Dashboard',dash],events:['Event search',events],particles:['Particles',particles],tree:['Decay tree',tree],live:['Live replay',live],index:['Index showdown',showdown]};let cur='dash';
+function nav(){$('#nav').innerHTML=Object.entries(TABS).map(([k,[n]])=>`<button role="tab" data-k="${k}">${n}</button>`).join('');$('#nav').onclick=e=>e.target.dataset.k&&show(e.target.dataset.k)}
+function show(k){cur=k;clearInterval(timer);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k==k));$('#main').innerHTML='';TABS[k][1]($('#main'))}
+const table=(rows,cls={})=>!rows.length?'<p class="sub">No rows match. Widen the filters.</p>':`<div class="tw"><table><tr>${Object.keys(rows[0]).map(h=>`<th>${esc(h)}</th>`).join('')}</tr>${rows.map(r=>`<tr class="${r.flagged||r.Flagged?'hot':''}">${Object.values(r).map(v=>`<td class="${typeof v=='number'?'n':''}">${typeof v=='number'&&!Number.isInteger(v)?+v.toPrecision(5):esc(v)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+const bars=(rows,lab,val)=>{const m=Math.max(...rows.map(r=>r[val]));return rows.map(r=>`<div class="bar"><em>${esc(r[lab])}</em><i style="width:${Math.max(2,r[val]/m*55)}%"></i>${r[val]}</div>`).join('')};
+const INSIGHTS={
+ 'Which particles most often decay into muons?':`SELECT p.name AS parent, SUM(d.branching_ratio) AS total_branching_ratio\nFROM particledecay d JOIN particle p ON p.particle_id=d.parent_particle_id\nJOIN particle c ON c.particle_id=d.child_particle_id\nWHERE c.name IN ('Muon','Antimuon')\nGROUP BY p.name ORDER BY total_branching_ratio DESC`,
+ 'Most common decay products':`SELECT c.name AS child, COUNT(*) AS decay_modes\nFROM particledecay d JOIN particle c ON c.particle_id=d.child_particle_id\nGROUP BY c.name ORDER BY decay_modes DESC`,
+ 'Average energy per detector':`SELECT d.name AS detector, COUNT(*) AS events, ROUND(AVG(e.total_energy),2) AS avg_gev, ROUND(MAX(e.total_energy),2) AS max_gev\nFROM collisionevent e JOIN detector d USING(detector_id) GROUP BY d.name ORDER BY avg_gev DESC`,
+ 'Runs with above-average energy (subquery)':`SELECT r.run_number, COUNT(*) AS events, ROUND(AVG(e.total_energy),2) AS avg_gev\nFROM collisionevent e JOIN run r USING(run_id) GROUP BY r.run_number\nHAVING AVG(e.total_energy) > (SELECT AVG(total_energy) FROM collisionevent)`,
+ 'Top 10 highest-energy events':`SELECT event_id, run_id, detector_id, ROUND(total_energy,2) AS gev\nFROM collisionevent ORDER BY total_energy DESC LIMIT 10`};
+function dash(m){
+ const s=Q(`SELECT (SELECT COUNT(*) FROM collisionevent) ev,(SELECT COUNT(*) FROM collisionevent WHERE is_flagged=1) fl,(SELECT COUNT(*) FROM particle) pa,(SELECT COUNT(*) FROM particledecay) de`)[0];
+ const perRun=Q(`SELECT 'Run '||r.run_number AS run,COUNT(*) AS n FROM collisionevent e JOIN run r USING(run_id) GROUP BY r.run_number`);
+ const perDet=Q(`SELECT d.name AS det,COUNT(*) AS n FROM collisionevent e JOIN detector d USING(detector_id) GROUP BY d.name ORDER BY n DESC`);
+ const top=Q(`SELECT p.symbol AS decay,COUNT(*) AS n FROM eventparticle ep JOIN particle p USING(particle_id) GROUP BY p.symbol ORDER BY n DESC`);
+ m.innerHTML=`<h2>Dashboard</h2><p class="sub">The state of the database right now.</p>
+ <div class="grid g4"><div class="card stat"><b>${s.ev}</b><span>collision events</span></div><div class="card stat"><b class="hot-t">${s.fl}</b><span>flagged by the high-energy trigger</span></div><div class="card stat"><b>${s.pa}</b><span>particles</span></div><div class="card stat"><b>${s.de}</b><span>decay modes</span></div></div>
+ <div class="grid g2" style="margin-top:16px"><div class="card"><h3>Events per run</h3>${bars(perRun,'run','n')}<h3 style="margin-top:16px">Events per detector</h3>${bars(perDet,'det','n')}</div>
+ <div class="card"><h3>Particles seen in events</h3>${bars(top,'decay','n')}</div></div>
+ <div class="card" style="margin-top:16px"><h3>Dimuon invariant mass, 10,000 CMS events</h3><p class="sub" style="margin-bottom:6px">Peaks mark known particles: J/ψ near 3 GeV, Υ near 10 GeV, and the Z boson near 91 GeV. Log scale.</p><div id="hist">${massBins?'':'Loading dimuon.csv…'}</div></div>
+ <div class="card" style="margin-top:16px"><h3>Insight queries</h3><div class="filters"><label>Pick a question<select id="iq">${Object.keys(INSIGHTS).map(k=>`<option>${k}</option>`).join('')}</select></label></div><div id="iout"></div></div>`;
+ if(massBins){const mx=Math.log10(Math.max(...massBins)+1),w=1100,h=200;$('#hist').innerHTML=`<svg viewBox="0 0 ${w} ${h+24}" width="100%">${massBins.map((c,i)=>`<rect x="${i*18.3+1}" y="${h-Math.log10(c+1)/mx*h}" width="16" height="${Math.log10(c+1)/mx*h}" fill="var(--acc)"/>`).join('')}${[0,30,60,90,120].map(v=>`<text x="${v/2*18.3}" y="${h+16}">${v} GeV</text>`).join('')}</svg>`}
+ const run=()=>{const sql=INSIGHTS[$('#iq').value];$('#iout').innerHTML=`<pre>${esc(sql)}</pre>`+table(Q(sql))};$('#iq').onchange=run;run()}
+function opts(sql){return Q(sql).map(r=>`<option value="${r.v}">${esc(r.l)}</option>`).join('')}
+function events(m){
+ m.innerHTML=`<h2>Event search</h2><p class="sub">Filter by energy, particle type, detector and run. Flagged events are highlighted.</p>
+ <div class="filters"><label>Min energy (GeV)<input id="f1" type="number" min="0" placeholder="0"></label><label>Max energy (GeV)<input id="f2" type="number" min="0" placeholder="any"></label>
+ <label>Particle<select id="f3"><option value="">Any</option>${opts('SELECT particle_id v,name||\' (\'||symbol||\')\' l FROM particle WHERE particle_id IN (SELECT particle_id FROM eventparticle)')}</select></label>
+ <label>Detector<select id="f4"><option value="">Any</option>${opts('SELECT detector_id v,name l FROM detector')}</select></label>
+ <label>Run<select id="f5"><option value="">Any</option>${opts('SELECT run_id v,run_number l FROM run')}</select></label>
+ <label style="flex-direction:row;align-items:center;gap:6px"><input id="f6" type="checkbox" style="min-width:0"> Flagged only</label><button class="btn" id="go">Search</button><button class="btn alt" id="rs">Reset</button></div><div id="res"></div>`;
+ let lim=50;const go=()=>{const v=i=>$('#f'+i).value,w=[],p=[];
+  if(v(1)){w.push('e.total_energy>=?');p.push(+v(1))}if(v(2)){w.push('e.total_energy<=?');p.push(+v(2))}
+  if(v(3)){w.push('e.event_id IN (SELECT event_id FROM eventparticle WHERE particle_id=?)');p.push(+v(3))}
+  if(v(4)){w.push('e.detector_id=?');p.push(+v(4))}if(v(5)){w.push('e.run_id=?');p.push(+v(5))}if($('#f6').checked)w.push('e.is_flagged=1');
+  const base=`FROM collisionevent e JOIN run r USING(run_id) JOIN detector d USING(detector_id) ${w.length?'WHERE '+w.join(' AND '):''}`;
+  const n=Q('SELECT COUNT(*) c '+base,p)[0].c;
+  const rows=Q(`SELECT e.event_id AS event, r.run_number AS run, d.name AS detector, ROUND(e.total_energy,2) AS energy_gev, (SELECT group_concat(pp.symbol,', ') FROM eventparticle ep JOIN particle pp USING(particle_id) WHERE ep.event_id=e.event_id) AS particles, e.is_flagged AS flagged ${base} ORDER BY e.event_id LIMIT ${lim}`,p).map(r=>({...r,flagged:r.flagged?'FLAGGED':''}));
+  $('#res').innerHTML=`<p class="sub">${n} events match${n>lim?`, showing the first ${lim}`:''}.</p>`+table(rows.map(r=>({...r,Flagged:r.flagged})).map(({flagged,...x})=>x))+(n>lim?'<p><button class="btn alt" id="more">Show 50 more</button></p>':'');
+  const mo=$('#more');if(mo)mo.onclick=()=>{lim+=50;go()}};
+ $('#go').onclick=()=>{lim=50;go()};$('#rs').onclick=()=>show('events');go()}
+let selP=8;
+function particles(m){
+ const ps=Q('SELECT * FROM particle ORDER BY particle_id');
+ m.innerHTML=`<h2>Particle lookup</h2><p class="sub">Properties from the Particle Data Group, plus what each particle decays into and from.</p><div class="plist" id="pl">${ps.map(p=>`<button data-id="${p.particle_id}" aria-pressed="${p.particle_id==selP}">${esc(p.name)}</button>`).join('')}</div><div id="pd"></div>`;
+ const draw=()=>{const p=ps.find(x=>x.particle_id==selP);
+  const to=Q(`SELECT c.name AS child,c.symbol,d.branching_ratio AS branching_ratio FROM particledecay d JOIN particle c ON c.particle_id=d.child_particle_id WHERE d.parent_particle_id=?`,[selP]);
+  const from=Q(`SELECT a.name AS parent,d.branching_ratio AS branching_ratio FROM particledecay d JOIN particle a ON a.particle_id=d.parent_particle_id WHERE d.child_particle_id=?`,[selP]);
+  const cnt=Q('SELECT COUNT(*) c FROM eventparticle WHERE particle_id=?',[selP])[0].c;
+  $('#pd').innerHTML=`<div class="card"><h3>${esc(p.name)} <span class="tag">${esc(p.symbol)}</span></h3><div class="grid g4" style="margin:10px 0">${[['Mass (GeV/c²)',p.mass],['Charge',p.charge],['Lifetime (s)',p.lifetime??'stable'],['Spin',p.spin],['Seen in events',cnt]].map(([l,v])=>`<div><b style="font:700 22px Newsreader,serif">${typeof v=='number'&&!Number.isInteger(v)?+v.toPrecision(4):v}</b><br><span class="sub">${l}</span></div>`).join('')}</div>
+  <div class="grid g2"><div><h3>Decays into</h3>${to.length?table(to):'<p class="sub">No recorded decay modes.</p>'}</div><div><h3>Produced by</h3>${from.length?table(from):'<p class="sub">Not a decay product in this database.</p>'}</div></div>
+  <p><button class="btn alt" id="tb">Open decay tree</button></p></div>`;$('#tb').onclick=()=>{treeP=selP;show('tree')}};
+ $('#pl').onclick=e=>{const b=e.target.closest('button');if(!b)return;selP=+b.dataset.id;document.querySelectorAll('#pl button').forEach(x=>x.setAttribute('aria-pressed',x==b));draw()};draw()}
+let treeP=8;
+function tree(m){
+ const ps=Q('SELECT particle_id,name,symbol FROM particle ORDER BY name');
+ m.innerHTML=`<h2>Decay chain explorer</h2><p class="sub">Pick a particle to see its full decay path. Click any box to re-root the tree on that particle.</p><div class="filters"><label>Root particle<select id="tp">${ps.map(p=>`<option value="${p.particle_id}" ${p.particle_id==treeP?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label></div><div class="card tw" id="tv"></div>
+ <details class="card" style="margin-top:14px"><summary>SQL behind the tree (recursive query)</summary><pre>WITH RECURSIVE chain(parent,child,br,depth) AS (\n  SELECT parent_particle_id, child_particle_id, branching_ratio, 1\n  FROM particledecay WHERE parent_particle_id = :root\n  UNION ALL\n  SELECT d.parent_particle_id, d.child_particle_id, d.branching_ratio, c.depth+1\n  FROM particledecay d JOIN chain c ON d.parent_particle_id = c.child\n  WHERE c.depth &lt; 4)\nSELECT * FROM chain;</pre></details>`;
+ const kids=Q('SELECT parent_particle_id p,child_particle_id c,branching_ratio b FROM particledecay'),nm={};ps.forEach(p=>nm[p.particle_id]=p);
+ const draw=()=>{let y=0;const nodes=[],edges=[],X=190,Y=44;
+  const build=(id,d,br,path)=>{const ch=path.includes(id)||d>=4?[]:kids.filter(k=>k.p==id);let ys=ch.map(k=>build(k.c,d+1,k.b,[...path,id]));const my=ys.length?(ys[0].y+ys[ys.length-1].y)/2:y++*Y;
+   const n={id,d,y:my,br};nodes.push(n);ys.forEach(c=>edges.push([n,c]));return n};
+  const root=build(treeP,0,null,[]);const maxD=Math.max(...nodes.map(n=>n.d));
+  $('#tv').innerHTML=`<svg width="${(maxD+1)*X+40}" height="${y*Y+30}" viewBox="0 0 ${(maxD+1)*X+40} ${y*Y+30}">${edges.map(([a,b])=>`<path class="edge" d="M${a.d*X+150},${a.y+22} C${a.d*X+170},${a.y+22} ${b.d*X+0},${b.y+22} ${b.d*X+10},${b.y+22}"/><text x="${b.d*X-30}" y="${b.y+16}" style="font-size:11px;fill:var(--mute)">${b.br!=null?(b.br*100).toFixed(1)+'%':''}</text>`).join('')}
+  ${nodes.map(n=>{const leaf=!kids.some(k=>k.p==n.id);return `<g class="node ${leaf?'leaf':''}" data-id="${n.id}" transform="translate(${n.d*X+10},${n.y+6})" tabindex="0"><rect width="140" height="32"/><text x="10" y="20">${esc(nm[n.id].name.slice(0,17))} (${esc(nm[n.id].symbol)})</text></g>`}).join('')}</svg>`;
+  document.querySelectorAll('.node').forEach(g=>{const f=()=>{treeP=+g.dataset.id;$('#tp').value=treeP;draw()};g.onclick=f;g.onkeydown=e=>e.key=='Enter'&&f()})};
+ $('#tp').onchange=e=>{treeP=+e.target.value;draw()};draw()}
+function live(m){
+ const src=Q('SELECT event_id,run_id,detector_id,total_energy FROM collisionevent ORDER BY event_id');let i=0;db.run('DELETE FROM live_flag;DELETE FROM live_event');
+ m.innerHTML=`<h2>Live replay</h2><p class="note">Simulated replay: real CMS events from our table are inserted one by one on a timer. The ingestion function takes any event source, so it could be pointed at a live stream later. The database trigger flags each event above 50 GeV the moment it is inserted.</p>
+ <div class="filters"><button class="btn" id="st">Start replay</button><button class="btn alt" id="rst">Reset</button><label>Speed<select id="sp"><option value="900">Slow</option><option value="400" selected>Normal</option><option value="120">Fast</option></select></label></div>
+ <div class="grid g4"><div class="card stat"><b id="c1">0</b><span>events ingested</span></div><div class="card stat"><b class="hot-t" id="c2">0</b><span>flagged by trigger</span></div><div class="card stat"><b id="c3">–</b><span>mean energy (GeV)</span></div></div>
+ <div class="card" style="margin-top:16px"><h3>Incoming events</h3><div class="feed" id="fd"><div class="sub">Press Start replay.</div></div></div>`;
+ const ingest=ev=>{db.run('INSERT INTO live_event(event_id,run_id,detector_id,total_energy) VALUES(?,?,?,?)',ev);return Q('SELECT is_flagged f FROM live_event WHERE event_id=?',[ev[0]])[0].f};
+ const tick=()=>{if(i>=src.length){clearInterval(timer);return}const ev=src[i++],f=ingest(ev),s=Q('SELECT COUNT(*) n,SUM(is_flagged) f,AVG(total_energy) a FROM live_event')[0];
+  $('#c1').textContent=s.n;$('#c2').textContent=s.f;$('#c3').textContent=s.a.toFixed(1);const d=document.createElement('div');d.className=f?'hot':'';
+  d.innerHTML=`<span>Event ${ev[0]} · run ${ev[1]} · detector ${ev[2]}</span><span>${ev[3].toFixed(2)} GeV ${f?'<span class="tag hot">FLAGGED</span>':''}</span>`;const fd=$('#fd');if(i==1)fd.innerHTML='';fd.prepend(d);while(fd.children.length>60)fd.lastChild.remove()};
+ const start=()=>{clearInterval(timer);timer=setInterval(tick,+$('#sp').value)};
+ $('#st').onclick=()=>{$('#st').textContent='Running…';start()};$('#sp').onchange=()=>timer&&start();$('#rst').onclick=()=>live(m)}
+function time(sql,n=5){let t=[];for(let k=0;k<n;k++){const a=performance.now();db.exec(sql);t.push(performance.now()-a)}return t.reduce((a,b)=>a+b)/n}
+function showdown(m){
+ const SQLQ=`SELECT e.event_id,\n  (SELECT COUNT(*) FROM eventparticle p WHERE p.event_id = e.event_id) AS n_particles\nFROM collisionevent e`;
+ db.run('DROP INDEX IF EXISTS idx_ep_event');
+ m.innerHTML=`<h2>Index showdown</h2><p class="sub">The same query, timed before and after adding an index. Each time is the average of 5 runs in this browser.</p><pre>${esc(SQLQ)}</pre>
+ <div class="filters"><button class="btn" id="a">1. Run without index</button><button class="btn" id="b" disabled>2. CREATE INDEX and run again</button><button class="btn alt" id="c">Reset</button></div><div class="grid g2" id="o"></div>`;
+ let t0;const plan=()=>Q('EXPLAIN QUERY PLAN '+SQLQ).map(r=>r.detail).join('\n');
+ const card=(t,ms,pl)=>`<div class="card"><h3>${t}</h3><div class="big">${ms.toFixed(1)} ms</div><pre>${esc(pl)}</pre></div>`;
+ $('#a').onclick=()=>{db.run('PRAGMA automatic_index=OFF');t0=time(SQLQ);$('#o').innerHTML=card('Without index',t0,plan());$('#b').disabled=false};
+ $('#b').onclick=()=>{db.run('CREATE INDEX idx_ep_event ON eventparticle(event_id)');const t1=time(SQLQ);$('#o').innerHTML+=card('With index idx_ep_event',t1,plan())+`<div class="card"><h3>Result</h3><div class="big hot-t">${(t0/t1).toFixed(0)}× faster</div><p class="sub">Without the index each of the ${DATA.collisionevent.length} events scans all ${DATA.eventparticle.length} particle rows. With it, each lookup is a direct search.</p><pre>CREATE INDEX idx_ep_event\nON eventparticle(event_id);</pre></div>`};
+ $('#c').onclick=()=>showdown(m)}
+boot().catch(e=>$('#main').innerHTML=`<p>Could not load the database: ${esc(e.message)}. Open this page through a web server or GitHub Pages, not as a local file.</p>`);
+</script></body></html>
