@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Collider DB – CRUD Manager</title>
+<title>NSU CSE311L | Particle Collider Database — Team 09</title>
 <style>
 :root{--bg:#f6f7f9;--card:#fff;--ink:#1c2330;--mut:#667085;--line:#e3e6eb;--acc:#2554d6;--acc2:#e8eefc;--bad:#c62828;--ok:#1b7f4b;--hot:#fff4e5}
 @media (prefers-color-scheme:dark){:root{--bg:#12151b;--card:#1a1f28;--ink:#e8ebf0;--mut:#98a2b3;--line:#2a313d;--acc:#6e93ff;--acc2:#222c45;--bad:#ff7b72;--ok:#4cc38a;--hot:#3a2c18}}
@@ -46,11 +46,86 @@ form{padding:20px}form h3{margin:0 0 14px}
 .hint{font-size:12px}.outputcard{margin-top:12px}.outhead{display:flex;justify-content:space-between;align-items:center}
 #labOutput{white-space:pre-wrap;overflow:auto;max-height:420px;background:var(--bg);border-radius:8px;padding:12px;font:12px/1.5 ui-monospace,monospace}
 @media(max-width:760px){body{flex-direction:column}aside{width:auto;height:auto;position:static;display:flex;flex-wrap:wrap;gap:4px}aside button{width:auto}}
+
+/* NSU CSE311L project landing page */
+body{display:block;background:#070d18;color:#eaf0fb}
+#welcome{min-height:100vh;position:relative;overflow:hidden;padding:28px clamp(20px,5vw,76px) 48px;background:radial-gradient(ellipse at 78% 20%,rgba(35,103,190,.28),transparent 36%),radial-gradient(ellipse at 10% 90%,rgba(14,165,155,.14),transparent 35%),linear-gradient(135deg,#07101e 0%,#0b1830 55%,#101b2c 100%)}
+#welcome:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:48px 48px;mask-image:linear-gradient(to bottom,black,transparent 85%);pointer-events:none}
+.welcome-inner{max-width:1180px;margin:auto;position:relative;z-index:1}
+.welcome-nav{display:flex;align-items:center;gap:14px;padding:4px 0 42px}
+.nsu-logo{width:66px;height:66px;object-fit:contain;background:#fff;border-radius:50%;padding:5px}
+.nsu-name{font-size:14px;letter-spacing:.12em;font-weight:800;text-transform:uppercase}
+.nsu-caption{font-size:11px;color:#aab8cc;letter-spacing:.08em;margin-top:3px}
+.welcome-hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:36px;align-items:center;padding:34px 0 44px}
+.course-pill{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(126,173,255,.34);background:rgba(45,100,180,.15);color:#b9d4ff;padding:8px 13px;border-radius:99px;font-size:12px;font-weight:700;letter-spacing:.08em}
+.welcome-hero h1{font-size:clamp(36px,5.2vw,66px);line-height:1.04;letter-spacing:-.045em;margin:22px 0 16px;max-width:760px;color:#fff}
+.welcome-hero h1 span{color:#82b6ff}
+.welcome-lead{font-size:16px;line-height:1.8;color:#b9c6d8;max-width:690px;margin:0 0 24px}
+.start-btn{display:inline-flex;align-items:center;gap:12px;border:0;border-radius:10px;background:linear-gradient(135deg,#4b8cff,#2864d8);color:#fff;padding:14px 22px;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 12px 32px rgba(35,104,220,.28)}
+.start-btn:hover{filter:brightness(1.1);transform:translateY(-1px)}
+.project-art{min-height:280px;border:1px solid rgba(141,177,225,.2);border-radius:24px;background:linear-gradient(145deg,rgba(31,62,101,.72),rgba(13,26,44,.8));display:grid;place-items:center;position:relative;overflow:hidden}
+.project-art:before,.project-art:after{content:"";position:absolute;border:1px solid rgba(121,180,255,.24);border-radius:50%;width:230px;height:230px;transform:rotate(-28deg) scaleX(1.6)}
+.project-art:after{width:160px;height:160px;transform:rotate(42deg) scaleX(1.8);border-color:rgba(87,220,210,.3)}
+.atom{font-size:100px;color:#a8d1ff;text-shadow:0 0 40px rgba(81,160,255,.8);z-index:1}
+.art-label{position:absolute;bottom:18px;left:20px;color:#aabbd2;font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.welcome-section-title{font-size:13px;color:#9db5d3;text-transform:uppercase;letter-spacing:.16em;margin:14px 0}
+.team-panel{border:1px solid rgba(151,180,219,.2);border-radius:18px;background:rgba(12,25,43,.72);padding:22px}
+.team-heading{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px}
+.team-heading h2{font-size:19px;margin:0;color:#fff}
+.team-tag{font-size:11px;color:#9fc4ff;border:1px solid rgba(126,173,255,.3);border-radius:99px;padding:5px 10px}
+.team-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.member{padding:14px;border:1px solid rgba(151,180,219,.14);border-radius:12px;background:rgba(255,255,255,.035);min-width:0}
+.member strong{display:block;color:#f2f6fc;font-size:13px;line-height:1.45;margin-bottom:7px}
+.member span{font-size:11px;color:#9eafc5;font-variant-numeric:tabular-nums}
+.project-footer{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#7f91aa;font-size:11px;padding-top:20px}
+#appShell{min-height:100vh;display:flex;background:var(--bg);color:var(--ink)}
+#appShell[hidden]{display:none}
+.project-topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;margin:-4px 0 22px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.project-topbar strong{display:block;font-size:13px}
+.project-topbar small{color:var(--mut)}
+.project-topbar .top-actions{display:flex;gap:8px;align-items:center}
+.project-topbar button{white-space:nowrap}
+@media(max-width:850px){.welcome-hero{grid-template-columns:1fr}.project-art{min-height:210px}.team-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){#welcome{padding:20px 16px 30px}.welcome-nav{padding-bottom:24px}.welcome-hero{padding:20px 0 28px}.welcome-hero h1{font-size:38px}.team-grid{grid-template-columns:1fr}.team-heading{align-items:flex-start;flex-direction:column}.project-topbar{align-items:flex-start;flex-direction:column}}
+
 </style>
 </head>
 <body>
+<section id="welcome">
+  <div class="welcome-inner">
+    <header class="welcome-nav">
+      <img class="nsu-logo" src="https://www.northsouth.edu/newassets/images/nsu-photo/nsu-logo.png" alt="North South University emblem" onerror="this.style.display='none'">
+      <div><div class="nsu-name">North South University</div><div class="nsu-caption">Department of Electrical &amp; Computer Engineering</div></div>
+    </header>
+    <div class="welcome-hero">
+      <div>
+        <div class="course-pill">CSE311L · DATABASE SYSTEMS LAB · TEAM 09</div>
+        <h1>Particle Collider <span>Event &amp; Decay</span> Database</h1>
+        <p class="welcome-lead">A database management project developed for the CSE311L Database Systems Lab at North South University. The system organizes particle-collider data and demonstrates relational database design, SQL operations, stored procedures, triggers, and a web-based CRUD interface.</p>
+        <button class="start-btn" id="startProject" type="button">Start Project <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="project-art" aria-label="Particle collider inspired illustration"><div class="atom">⚛</div><div class="art-label">Explore · Manage · Analyze</div></div>
+    </div>
+    <div class="welcome-section-title">Project team</div>
+    <section class="team-panel">
+      <div class="team-heading"><h2>Team 09</h2><span class="team-tag">CSE311L Project</span></div>
+      <div class="team-grid">
+        <div class="member"><strong>Siyam Rasid Sefa</strong><span>2511384042</span></div>
+        <div class="member"><strong>Shammi Akter Zihadi</strong><span>2511122042</span></div>
+        <div class="member"><strong>Farhad Tunam</strong><span>2411316025</span></div>
+        <div class="member"><strong>Md. Musfiqur Rahman Saikat</strong><span>2423554042</span></div>
+      </div>
+    </section>
+    <footer class="project-footer"><span>North South University · CSE311L Database Systems Lab</span><span>Particle Collider Event &amp; Decay Database · Team 09</span></footer>
+  </div>
+</section>
+<div id="appShell" hidden>
 <aside><h1>Collider DB</h1><p>Team 09 · live MySQL</p><div id="nav"></div><button id="lab06nav" type="button">Lab 06 · Procedures &amp; Triggers</button></aside>
 <main>
+<div class="project-topbar">
+  <div><strong>NSU · CSE311L Database Systems Lab</strong><small>Particle Collider Event &amp; Decay Database · Team 09</small></div>
+  <div class="top-actions"><button class="btn alt sm" id="welcomeBtn" type="button">Welcome page</button></div>
+</div>
 <section id="crudView">
   <h2 id="title">Loading…</h2><p class="sub" id="sub"></p>
   <div class="bar">
@@ -82,6 +157,7 @@ form{padding:20px}form h3{margin:0 0 14px}
 <div class="labcard outputcard"><div class="outhead"><h3 id="labOutputTitle">Results</h3><button class="btn alt sm" id="clearLab">Clear</button></div><pre id="labOutput">Choose a Lab 06 action to display its database results here.</pre></div>
 </section>
 </main>
+</div>
 
 <dialog id="dlg"><form id="frm" method="dialog"><h3 id="dtitle"></h3><div id="fields"></div>
   <div class="row"><button type="button" class="btn alt" id="cancel">Cancel</button><button type="submit" class="btn" id="save">Save</button></div></form></dialog>
@@ -97,13 +173,24 @@ function toast(msg, ok = true) {
   clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 4500);
 }
 async function api(url, opts = {}) {
-  const r = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || r.statusText);
+  let r;
+  try {
+    r = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  } catch (err) {
+    throw new Error(`Cannot reach the backend at ${location.origin}. Check that the Node server is running and restart it with npm start. (${err.message})`);
+  }
+  const raw = await r.text();
+  let j = {};
+  if (raw) {
+    try { j = JSON.parse(raw); }
+    catch { throw new Error(`Server returned a non-JSON response (HTTP ${r.status}). Check the Node terminal for details.`); }
+  }
+  if (!r.ok) throw new Error(j.error || `Request failed (HTTP ${r.status})`);
   return j;
 }
 
 async function boot() {
+  await api('/api/health');
   tables = await api('/api/tables');
   drawNav(); pick(tables.find(t => t.name === 'collisionevent') || tables[0]);
 }
@@ -208,7 +295,17 @@ async function remove(id) {
   try { await api(`/api/${T.name}/${encodeURIComponent(id)}`, { method: 'DELETE' }); toast(`Deleted ${T.name} #${id}`); load(); }
   catch (e) { toast(e.message, false); }
 }
-boot().catch(e => { $('#title').textContent = 'Could not reach the server'; $('#sub').textContent = e.message; });
+let bootStarted = false;
+async function startDashboard() {
+  $('#welcome').hidden = true;
+  $('#appShell').hidden = false;
+  if (bootStarted) return;
+  bootStarted = true;
+  try { await boot(); }
+  catch(e) { $('#title').textContent = 'Could not load the database'; $('#sub').textContent = e.message; toast(e.message, false); }
+}
+$('#startProject').onclick = startDashboard;
+$('#welcomeBtn').onclick = () => { $('#appShell').hidden = true; $('#welcome').hidden = false; };
 </script>
 </body>
 </html>
