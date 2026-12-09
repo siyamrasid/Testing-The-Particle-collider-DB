@@ -13,7 +13,7 @@ aside h1{font-size:15px;margin:0 8px 2px}aside p{margin:0 8px 12px;color:var(--m
 aside button{display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:0;color:var(--ink);padding:8px 10px;border-radius:8px;cursor:pointer;font:inherit}
 aside button:hover{background:var(--bg)}aside button.on{background:var(--acc2);color:var(--acc);font-weight:600}
 aside small{color:var(--mut)}
-main{flex:1;padding:22px 26px;min-width:0}
+main{flex:1;padding:22px 26px;min-width:0}\n.lab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin:16px 0}.lab-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}.lab-card h3{margin:0 0 8px;font-size:15px}.lab-card p,.lab-note{color:var(--mut);font-size:12px}.lab-output{margin-top:12px;overflow:auto;max-height:300px}.lab-output table{font-size:12px}.lab-output th{position:static}
 h2{margin:0 0 4px;font-size:20px}.sub{color:var(--mut);margin:0 0 14px}
 .bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 9px;min-width:0}
@@ -50,6 +50,20 @@ form{padding:20px}form h3{margin:0 0 14px}
   </div>
   <div class="tw"><table id="tbl"></table></div>
   <div class="pg"><button class="btn alt sm" id="prev">‹ Prev</button><span id="pginfo"></span><button class="btn alt sm" id="next">Next ›</button></div>
+</section>
+<section id="labView" hidden>
+<h2>Lab 06 · Database Automation</h2><p class="sub">Stored procedures and trigger-generated records, connected to MySQL.</p>
+<div class="lab-grid">
+<article class="lab-card"><h3>High-energy collisions</h3><p>GetHighEnergyCollisions()</p><button class="btn" data-lab="high-energy">Load events</button><div class="lab-output" id="out-high"></div></article>
+<article class="lab-card"><h3>Search by minimum energy</h3><p>GetCollisionsAboveEnergy(IN)</p><input id="minimumEnergy" type="number" min="0" value="75"><button class="btn" data-lab="above-energy">Search</button><div class="lab-output" id="out-above"></div></article>
+<article class="lab-card"><h3>Collision classification</h3><p>ClassifyCollisionEnergy(IN, OUT)</p><input id="classifyEvent" type="number" min="1" placeholder="Event ID"><button class="btn" data-lab="classify">Classify</button><div class="lab-output" id="out-classify"></div></article>
+<article class="lab-card"><h3>Run energy statistics</h3><p>GetRunEnergyStats(IN, OUT, OUT, OUT)</p><input id="statsRun" type="number" min="1" value="1"><button class="btn" data-lab="run-stats">Get statistics</button><div class="lab-output" id="out-stats"></div></article>
+<article class="lab-card"><h3>Flagged collision count</h3><p>CountFlaggedCollisions(OUT)</p><button class="btn" data-lab="flag-count">Count flagged</button><div class="lab-output" id="out-count"></div></article>
+<article class="lab-card"><h3>Trigger-generated flags</h3><p>Rows inserted automatically by triggers.</p><button class="btn" data-lab="flagged">View flags</button><div class="lab-output" id="out-flagged"></div></article>
+<article class="lab-card"><h3>Collision update audit</h3><p>AFTER UPDATE trigger audit history.</p><button class="btn" data-lab="audit">View audit</button><div class="lab-output" id="out-audit"></div></article>
+<article class="lab-card"><h3>Research report</h3><p>RunColliderResearchReport()</p><button class="btn" data-lab="research-report">Generate report</button><div class="lab-output" id="out-report"></div></article>
+</div><p class="lab-note">For a trigger demo, edit collisionevent: negative energy is rejected; changing energy recalculates the flag and records the update.</p>
+</section>
 </main>
 
 <dialog id="dlg"><form id="frm" method="dialog"><h3 id="dtitle"></h3><div id="fields"></div>
@@ -59,7 +73,7 @@ form{padding:20px}form h3{margin:0 0 14px}
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-let tables = [], T = null, page = 1, limit = 25, sort = null, dir = 'asc', editing = null;
+let tables = [], T = null, page = 1, limit = 25, sort = null, dir = 'asc', editing = null, currentView = 'table';
 
 function toast(msg, ok = true) {
   const t = $('#toast'); t.textContent = msg; t.className = ok ? 'ok' : 'err'; t.style.display = 'block';
@@ -77,10 +91,10 @@ async function boot() {
   drawNav(); pick(tables.find(t => t.name === 'collisionevent') || tables[0]);
 }
 function drawNav() {
-  $('#nav').innerHTML = tables.map(t => `<button data-t="${t.name}" class="${T && T.name === t.name ? 'on' : ''}">${esc(t.name)}<small>${t.rows}</small></button>`).join('');
-  $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) pick(tables.find(t => t.name === b.dataset.t)); };
+  $('#nav').innerHTML = '<button data-view="lab" class="'+(currentView === 'lab' ? 'on' : '')+'">Lab 06 · Automation</button>' + tables.map(t => '<button data-t="'+t.name+'" class="'+(currentView === 'table' && T && T.name === t.name ? 'on' : '')+'">'+esc(t.name)+'<small>'+t.rows+'</small></button>').join('');
+  $('#nav').onclick = e => { const b=e.target.closest('button'); if(!b)return; if(b.dataset.view==='lab'){currentView='lab';$('#tableView').hidden=true;$('#labView').hidden=false;drawNav();return;} if(b.dataset.t)pick(tables.find(t=>t.name===b.dataset.t)); };
 }
-function pick(t) { T = t; page = 1; sort = t.pk; dir = 'asc'; $('#q').value = ''; drawNav(); load(); }
+function pick(t) { currentView='table'; $('#tableView').hidden=false; $('#labView').hidden=true; T = t; page = 1; sort = t.pk; dir = 'asc'; $('#q').value = ''; drawNav(); load(); }
 
 // READ
 async function load() {
@@ -154,6 +168,20 @@ async function remove(id) {
   try { await api(`/api/${T.name}/${encodeURIComponent(id)}`, { method: 'DELETE' }); toast(`Deleted ${T.name} #${id}`); load(); }
   catch (e) { toast(e.message, false); }
 }
+
+function renderRows(rows){if(!rows||!rows.length)return '<p>No records returned.</p>';const cols=Object.keys(rows[0]);return '<table><tr>'+cols.map(c=>'<th>'+esc(c)+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+cols.map(c=>'<td>'+esc(r[c])+'</td>').join('')+'</tr>').join('')+'</table>';}
+function showLabResult(id,html){$('#'+id).innerHTML=html;}
+$('#labView').onclick=async e=>{const b=e.target.closest('[data-lab]');if(!b)return;const action=b.dataset.lab,old=b.textContent;b.disabled=true;b.textContent='Loading…';try{
+if(action==='high-energy')showLabResult('out-high',renderRows(await api('/api/lab06/high-energy')));
+if(action==='above-energy'){const v=Number($('#minimumEnergy').value);if(!Number.isFinite(v)||v<0)throw Error('Minimum energy must be zero or greater.');showLabResult('out-above',renderRows(await api('/api/lab06/above-energy?minimum='+v)));}
+if(action==='classify'){const id=Number($('#classifyEvent').value);if(!Number.isInteger(id)||id<1)throw Error('Enter a valid event ID.');const r=await api('/api/lab06/classify/'+id);showLabResult('out-classify','<strong>'+esc(r.classification)+'</strong>');}
+if(action==='run-stats'){const id=Number($('#statsRun').value);if(!Number.isInteger(id)||id<1)throw Error('Enter a valid run ID.');showLabResult('out-stats',renderRows([await api('/api/lab06/run-stats/'+id)]));}
+if(action==='flag-count'){const r=await api('/api/lab06/flag-count');showLabResult('out-count','<strong>'+esc(r.flagged_count)+'</strong> flagged records');}
+if(action==='flagged')showLabResult('out-flagged',renderRows(await api('/api/lab06/flagged')));
+if(action==='audit')showLabResult('out-audit',renderRows(await api('/api/lab06/audit')));
+if(action==='research-report'){const r=await api('/api/lab06/research-report');showLabResult('out-report','<h4>Highest-energy events</h4>'+renderRows(r.highestEnergyEvents)+'<h4>Detector activity</h4>'+renderRows(r.detectorActivity)+'<h4>Researcher activity</h4>'+renderRows(r.researcherActivity));}
+}catch(err){toast(err.message,false);}finally{b.disabled=false;b.textContent=old;}};
+
 boot().catch(e => { $('#title').textContent = 'Could not reach the server'; $('#sub').textContent = e.message; });
 </script>
 </body>
