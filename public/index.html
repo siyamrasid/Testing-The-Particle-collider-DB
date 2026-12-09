@@ -173,9 +173,19 @@ function toast(msg, ok = true) {
   clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 4500);
 }
 async function api(url, opts = {}) {
-  const r = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || r.statusText);
+  let r;
+  try {
+    r = await fetch(url, { headers: { 'Content-Type': 'application/json' }, ...opts });
+  } catch (err) {
+    throw new Error(`Cannot reach the backend at ${location.origin}. Check that the Node server is running and restart it with npm start. (${err.message})`);
+  }
+  const raw = await r.text();
+  let j = {};
+  if (raw) {
+    try { j = JSON.parse(raw); }
+    catch { throw new Error(`Server returned a non-JSON response (HTTP ${r.status}). Check the Node terminal for details.`); }
+  }
+  if (!r.ok) throw new Error(j.error || `Request failed (HTTP ${r.status})`);
   return j;
 }
 
