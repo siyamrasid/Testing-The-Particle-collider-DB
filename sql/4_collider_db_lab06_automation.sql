@@ -1,17 +1,6 @@
--- ============================================================
--- CSE311L Lab 06 adaptation: Collider DB automation
--- Run AFTER importing sql/1, sql/2 and sql/3.
--- MySQL 5.7.2+ / MySQL 8.x / compatible MariaDB recommended.
--- Existing trg_flag_before and trg_flag_after INSERT triggers
--- are preserved. This script adds separate UPDATE/validation logic.
--- ============================================================
+
 
 USE collider_db;
-
--- ------------------------------------------------------------
--- PART 1: STORED PROCEDURES
--- ------------------------------------------------------------
-
 DROP PROCEDURE IF EXISTS GetHighEnergyCollisions;
 DROP PROCEDURE IF EXISTS GetCollisionsAboveEnergy;
 DROP PROCEDURE IF EXISTS CountFlaggedCollisions;
@@ -109,9 +98,6 @@ BEGIN
     END IF;
 END$$
 
--- Challenge: Three result sets in one call:
--- (1) highest-energy collisions, (2) detector activity,
--- (3) researcher analysis workload.
 CREATE PROCEDURE RunColliderResearchReport()
 BEGIN
     -- Result set 1: top 20 highest-energy collisions.
@@ -143,12 +129,6 @@ END$$
 
 DELIMITER ;
 
--- ------------------------------------------------------------
--- PART 2: TRIGGERS
--- ------------------------------------------------------------
-
--- Task 6: Audit destination. No foreign key is intentional:
--- audit history should remain even if an event is later removed.
 CREATE TABLE IF NOT EXISTS collision_energy_audit (
     audit_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
     event_id INT NOT NULL,
@@ -162,12 +142,7 @@ CREATE TABLE IF NOT EXISTS collision_energy_audit (
     INDEX idx_collision_energy_audit_changed_at (changed_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- Task 7: BEFORE INSERT validation.
--- Negative energy is physically invalid for this dataset; reject it
--- rather than silently changing scientific measurements.
 DROP TRIGGER IF EXISTS trg_validate_collision_before_insert;
-
--- Task 8: BEFORE UPDATE validation and automatic flag-state correction.
 DROP TRIGGER IF EXISTS trg_validate_collision_before_update;
 
 -- Task 9: AFTER UPDATE audit trail.
@@ -234,57 +209,3 @@ BEGIN
 END$$
 
 DELIMITER ;
-
--- ------------------------------------------------------------
--- PART 3: QUICK DEMONSTRATIONS
--- Run these manually after the script has been imported.
--- ------------------------------------------------------------
-
--- Stored procedure with no parameter:
--- CALL GetHighEnergyCollisions();
-
--- IN parameter:
--- CALL GetCollisionsAboveEnergy(75);
-
--- OUT parameter:
--- CALL CountFlaggedCollisions(@flag_count);
--- SELECT @flag_count AS total_flagged_collisions;
-
--- IN + OUT parameters:
--- CALL GetRunEnergyStats(1, @event_count, @avg_energy, @max_energy);
--- SELECT @event_count AS event_count,
---        @avg_energy AS average_energy,
---        @max_energy AS maximum_energy;
-
--- IF / ELSE:
--- CALL ClassifyCollisionEnergy(12, @energy_class);
--- SELECT @energy_class AS collision_classification;
-
--- Three-result-set challenge:
--- CALL RunColliderResearchReport();
-
--- Inspect automation:
--- SHOW PROCEDURE STATUS WHERE Db = DATABASE();
--- SHOW TRIGGERS FROM collider_db;
--- SELECT * FROM collision_energy_audit ORDER BY changed_at DESC;
-
--- Safe test of AFTER UPDATE audit (restore the original value afterward):
--- SET @old_energy = (SELECT total_energy FROM collisionevent WHERE event_id = 12);
--- UPDATE collisionevent SET total_energy = @old_energy + 1 WHERE event_id = 12;
--- SELECT * FROM collision_energy_audit WHERE event_id = 12 ORDER BY audit_id DESC;
--- UPDATE collisionevent SET total_energy = @old_energy WHERE event_id = 12;
-
--- Negative-energy validation test (expected to fail with SQLSTATE 45000):
--- UPDATE collisionevent SET total_energy = -1 WHERE event_id = 12;
-
--- Cleanup if required:
--- DROP PROCEDURE IF EXISTS GetHighEnergyCollisions;
--- DROP PROCEDURE IF EXISTS GetCollisionsAboveEnergy;
--- DROP PROCEDURE IF EXISTS CountFlaggedCollisions;
--- DROP PROCEDURE IF EXISTS GetRunEnergyStats;
--- DROP PROCEDURE IF EXISTS ClassifyCollisionEnergy;
--- DROP PROCEDURE IF EXISTS RunColliderResearchReport;
--- DROP TRIGGER IF EXISTS trg_validate_collision_before_insert;
--- DROP TRIGGER IF EXISTS trg_validate_collision_before_update;
--- DROP TRIGGER IF EXISTS trg_audit_collision_after_update;
--- DROP TABLE IF EXISTS collision_energy_audit;
