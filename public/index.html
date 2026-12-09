@@ -208,7 +208,7 @@ async function remove(id) {
   try { await api(`/api/${T.name}/${encodeURIComponent(id)}`, { method: 'DELETE' }); toast(`Deleted ${T.name} #${id}`); load(); }
   catch (e) { toast(e.message, false); }
 }
-boot().catch(e => { $('#title').textContent = 'Could not reach the server'; $('#sub').textContent = e.message; });
+boot().catch(e => { $('#title').textContent = 'Could not load the database'; $('#sub').textContent = e.message; toast(e.message, false); });
 </script>
 </body>
 </html>
