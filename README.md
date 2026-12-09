@@ -11,17 +11,19 @@ Browser (public/index.html)  ──fetch /api/...──►  Express server (serv
 
 **1. Install:** Node.js (v18+) and MySQL (XAMPP works).
 
-**2. Create the database.** Import the three files in `sql/`, in this order:
+**2. Create the database.** Import the four files in `sql/`, in this order:
 ```
 1_collider_db.sql
 2_collider_db_additions_Siyam_Rasid_Sefa.sql
 3_collider_db_add_saikat_FIXED.sql
+4_collider_db_lab06_automation.sql
 ```
 With XAMPP: open phpMyAdmin → Import, one file at a time. Or from a terminal:
 ```bash
 mysql -u root -p < sql/1_collider_db.sql
 mysql -u root -p < sql/2_collider_db_additions_Siyam_Rasid_Sefa.sql
 mysql -u root -p < sql/3_collider_db_add_saikat_FIXED.sql
+mysql -u root -p < sql/4_collider_db_lab06_automation.sql
 ```
 
 **3. Configure the connection.** Copy `.env.example` to `.env` and set your MySQL user and password (XAMPP default: user `root`, empty password).
@@ -65,3 +67,8 @@ Database rules are shown as readable messages: a bad foreign key, a duplicate em
 
 - `1_collider_db.sql`: trigger now writes to `flaggedevent` (lowercase). The old `FlaggedEvent` fails on Linux/Mac/cloud hosts, where table names are case-sensitive.
 - `3_…_FIXED.sql`: added backticks around the reserved word `trigger`, added missing semicolons, fixed `DROP TABLE flag_event` → `flag_review`, and re-mapped `flag_review.flag_id` to IDs that exist in `flaggedevent` (2 to 55).
+
+
+## CSE311L Lab 06 — Database Automation
+
+The additive Lab 06 extension introduces stored procedures (no-parameter, IN, OUT, IN+OUT, IF/ELSE and a multi-result research report), collision-energy validation triggers, and an update audit trail. It preserves the original INSERT triggers. See [`LAB06_TESTING_GUIDE.md`](LAB06_TESTING_GUIDE.md) for procedure calls, trigger demonstrations and cleanup commands.
