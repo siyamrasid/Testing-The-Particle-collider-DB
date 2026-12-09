@@ -72,3 +72,8 @@ Database rules are shown as readable messages: a bad foreign key, a duplicate em
 ## CSE311L Lab 06 — Database Automation
 
 The additive Lab 06 extension introduces stored procedures (no-parameter, IN, OUT, IN+OUT, IF/ELSE and a multi-result research report), collision-energy validation triggers, and an update audit trail. It preserves the original INSERT triggers. See [`LAB06_TESTING_GUIDE.md`](LAB06_TESTING_GUIDE.md) for procedure calls, trigger demonstrations and cleanup commands.
+
+
+### Interactive Lab 06 dashboard
+
+The left sidebar now includes **Lab 06 · Procedures & Triggers**. This panel invokes the MySQL stored procedures through dedicated Express endpoints, demonstrates automatic flagging/negative-energy rejection on event insertion, and displays the update audit log. For setup and a demonstration walkthrough, see LAB06_TESTING_GUIDE.md.
