@@ -36,12 +36,22 @@ form{padding:20px}form h3{margin:0 0 14px}
 .row{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
 #toast{position:fixed;right:18px;bottom:18px;padding:10px 16px;border-radius:10px;color:#fff;display:none;max-width:420px;z-index:9}
 #toast.ok{background:var(--ok)}#toast.err{background:var(--bad)}
+
+#lab06nav{margin-top:12px;background:var(--acc2);color:var(--acc);font-weight:600}
+.labgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:16px 0}
+.labcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.labcard h3{margin:0 0 8px;font-size:15px}.labcard p{color:var(--mut)}
+.labcard label{display:flex;flex-direction:column;gap:5px;color:var(--mut);font-size:12px;margin:9px 0}
+.labcard input{width:100%}.labfields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.hint{font-size:12px}.outputcard{margin-top:12px}.outhead{display:flex;justify-content:space-between;align-items:center}
+#labOutput{white-space:pre-wrap;overflow:auto;max-height:420px;background:var(--bg);border-radius:8px;padding:12px;font:12px/1.5 ui-monospace,monospace}
 @media(max-width:760px){body{flex-direction:column}aside{width:auto;height:auto;position:static;display:flex;flex-wrap:wrap;gap:4px}aside button{width:auto}}
 </style>
 </head>
 <body>
-<aside><h1>Collider DB</h1><p>Team 09 · live MySQL</p><div id="nav"></div></aside>
+<aside><h1>Collider DB</h1><p>Team 09 · live MySQL</p><div id="nav"></div><button id="lab06nav" type="button">Lab 06 · Procedures &amp; Triggers</button></aside>
 <main>
+<section id="crudView">
   <h2 id="title">Loading…</h2><p class="sub" id="sub"></p>
   <div class="bar">
     <input id="q" type="search" placeholder="Search this table…" style="min-width:220px">
@@ -50,6 +60,27 @@ form{padding:20px}form h3{margin:0 0 14px}
   </div>
   <div class="tw"><table id="tbl"></table></div>
   <div class="pg"><button class="btn alt sm" id="prev">‹ Prev</button><span id="pginfo"></span><button class="btn alt sm" id="next">Next ›</button></div>
+</section>
+
+<section id="lab06View" hidden>
+<h2>Lab 06 · Stored Procedures &amp; Triggers</h2>
+<p class="sub">Run database procedures and see trigger behaviour through the dashboard.</p>
+<div class="labgrid">
+<article class="labcard"><h3>1. Trigger demonstration</h3><p>Insert a collision. MySQL validates energy and automatically flags values above 50 GeV.</p>
+<div class="labfields">
+<label>Run ID<input id="demoRun" type="number" min="1" value="1"></label>
+<label>Detector ID<input id="demoDetector" type="number" min="1" value="1"></label>
+<label>Energy (GeV)<input id="demoEnergy" type="number" step="any" value="75"></label>
+<label>Timestamp<input id="demoTime" type="datetime-local"></label>
+</div><button class="btn" id="demoInsert">Insert test collision</button><p class="hint">Try 75 GeV to see automatic flagging, or a negative value to see validation reject it.</p></article>
+<article class="labcard"><h3>2. Find collisions above an energy</h3><label>Minimum energy (GeV)<input id="minEnergy" type="number" min="0" step="any" value="50"></label><button class="btn" id="aboveEnergy">Run procedure</button></article>
+<article class="labcard"><h3>3. Count flagged collisions</h3><button class="btn" id="flagCount">Count flagged events</button></article>
+<article class="labcard"><h3>4. Run energy statistics</h3><label>Run ID<input id="statsRun" type="number" min="1" value="1"></label><button class="btn" id="runStats">Get run statistics</button></article>
+<article class="labcard"><h3>5. Classify a collision</h3><label>Event ID<input id="classEvent" type="number" min="1" value="1"></label><button class="btn" id="classify">Classify energy</button></article>
+<article class="labcard"><h3>6. Research report</h3><button class="btn" id="researchReport">Generate multi-part report</button><button class="btn alt" id="auditLog">View trigger audit log</button></article>
+</div>
+<div class="labcard outputcard"><div class="outhead"><h3 id="labOutputTitle">Results</h3><button class="btn alt sm" id="clearLab">Clear</button></div><pre id="labOutput">Choose a Lab 06 action to display its database results here.</pre></div>
+</section>
 </main>
 
 <dialog id="dlg"><form id="frm" method="dialog"><h3 id="dtitle"></h3><div id="fields"></div>
@@ -81,6 +112,28 @@ function drawNav() {
   $('#nav').onclick = e => { const b = e.target.closest('button'); if (b) pick(tables.find(t => t.name === b.dataset.t)); };
 }
 function pick(t) { T = t; page = 1; sort = t.pk; dir = 'asc'; $('#q').value = ''; drawNav(); load(); }
+function showLab06() {
+ T=null; $('#crudView').hidden=true; $('#lab06View').hidden=false; $('#lab06nav').classList.add('on'); drawNav();
+}
+const labOut=(title,data)=>{$('#labOutputTitle').textContent=title;$('#labOutput').textContent=typeof data==='string'?data:JSON.stringify(data,null,2);};
+async function labAction(title,url,options){try{labOut(title,await api(url,options));}catch(e){labOut(title+' · Error',e.message);}}
+$('#lab06nav').onclick=showLab06;
+const pickTable=pick;
+pick=function(t){$('#crudView').hidden=false;$('#lab06View').hidden=true;$('#lab06nav').classList.remove('on');pickTable(t);};
+$('#demoInsert').onclick=async()=>{
+ const body={run_id:Number($('#demoRun').value),detector_id:Number($('#demoDetector').value),total_energy:Number($('#demoEnergy').value),collision_timestamp:$('#demoTime').value||null};
+ try{const row=await api('/api/collisionevent',{method:'POST',body:JSON.stringify(body)});
+ labOut('Trigger result',{inserted_event:row,explanation:row.is_flagged==1?'MySQL automatically flagged this event because energy exceeded 50 GeV.':'Inserted successfully; energy did not exceed the 50 GeV threshold.'});
+ }catch(e){labOut('Trigger validation · Rejected',e.message);}
+};
+$('#aboveEnergy').onclick=()=>labAction('Collisions above selected energy','/api/lab06/above-energy',{method:'POST',body:JSON.stringify({minEnergy:$('#minEnergy').value})});
+$('#flagCount').onclick=()=>labAction('Flagged collision count','/api/lab06/flagged-count');
+$('#runStats').onclick=()=>labAction('Run energy statistics','/api/lab06/run-stats/'+encodeURIComponent($('#statsRun').value));
+$('#classify').onclick=()=>labAction('Collision energy classification','/api/lab06/classify/'+encodeURIComponent($('#classEvent').value));
+$('#researchReport').onclick=()=>labAction('Collider research report','/api/lab06/research-report');
+$('#auditLog').onclick=()=>labAction('Trigger audit log · latest 100 changes','/api/lab06/audit');
+$('#clearLab').onclick=()=>labOut('Results','Choose a Lab 06 action to display its database results here.');
+
 
 // READ
 async function load() {
