@@ -80,6 +80,43 @@ function clean(t, body, { forCreate }) {
   return out;
 }
 
+// ---- Lab 06 API: these routes must precede the generic /api/:table route.
+app.get('/api/lab06/high-energy', wrap(async (req, res) => {
+  const [sets] = await pool.query('CALL GetHighEnergyCollisions()'); res.json(sets[0] || []);
+}));
+app.post('/api/lab06/above-energy', wrap(async (req, res) => {
+  const min = Number(req.body.minEnergy);
+  if (!Number.isFinite(min) || min < 0) return res.status(400).json({ error: 'Enter a valid energy of zero or greater.' });
+  const [sets] = await pool.query('CALL GetCollisionsAboveEnergy(?)', [min]); res.json(sets[0] || []);
+}));
+app.get('/api/lab06/flagged-count', wrap(async (req, res) => {
+  const c = await pool.getConnection();
+  try { await c.query('CALL CountFlaggedCollisions(@n)'); const [[row]] = await c.query('SELECT @n AS flagged_count'); res.json(row); }
+  finally { c.release(); }
+}));
+app.get('/api/lab06/run-stats/:runId', wrap(async (req, res) => {
+  const id = Number(req.params.runId);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Run ID must be a positive integer.' });
+  const c = await pool.getConnection();
+  try { await c.query('CALL GetRunEnergyStats(?, @n, @a, @m)', [id]); const [[row]] = await c.query('SELECT @n AS event_count, @a AS avg_energy, @m AS max_energy'); res.json(row); }
+  finally { c.release(); }
+}));
+app.get('/api/lab06/classify/:eventId', wrap(async (req, res) => {
+  const id = Number(req.params.eventId);
+  if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Event ID must be a positive integer.' });
+  const c = await pool.getConnection();
+  try { await c.query('CALL ClassifyCollisionEnergy(?, @c)', [id]); const [[row]] = await c.query('SELECT @c AS classification'); res.json(row); }
+  finally { c.release(); }
+}));
+app.get('/api/lab06/audit', wrap(async (req, res) => {
+  const [rows] = await pool.query('SELECT audit_id, event_id, old_energy, new_energy, old_is_flagged, new_is_flagged, changed_by, changed_at FROM collision_energy_audit ORDER BY changed_at DESC, audit_id DESC LIMIT 100');
+  res.json(rows);
+}));
+app.get('/api/lab06/research-report', wrap(async (req, res) => {
+  const [sets] = await pool.query('CALL RunColliderResearchReport()');
+  res.json({ topCollisions: sets[0] || [], detectorStats: sets[1] || [], researcherStats: sets[2] || [] });
+}));
+
 // ---- routes
 app.get('/api/tables', wrap(async (req, res) => {
   const out = [];
