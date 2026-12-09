@@ -106,3 +106,25 @@ SELECT * FROM collision_energy_audit ORDER BY changed_at DESC;
 - `flaggedevent` remains a historical record. Lowering an event's energy does not delete its earlier flag record.
 - The trigger definitions use multiple triggers for different timings/events on `collisionevent`. Use a current MySQL/MariaDB release that supports multiple triggers for the same table/event/timing.
 - The SQL file is a manual database migration. It does not automatically execute when the Node.js server starts.
+
+
+## Use Lab 06 from the web dashboard
+
+After importing all four SQL files and starting the Node.js app, open localhost:3000 and choose **Lab 06 · Procedures & Triggers** in the left sidebar.
+
+The Lab 06 panel is connected to Express routes in server.js; the routes call the actual MySQL stored procedures rather than reimplementing their logic in JavaScript.
+
+| Dashboard control | Database feature |
+|---|---|
+| Insert test collision | collisionevent INSERT triggers validate energy and set the flag; the existing AFTER INSERT trigger records high-energy events |
+| Run parameterized procedure | GetCollisionsAboveEnergy(?) |
+| Show high-energy events | GetHighEnergyCollisions() |
+| Count flagged events | CountFlaggedCollisions(OUT ...) |
+| Get run statistics | GetRunEnergyStats(IN, OUT, OUT, OUT) |
+| Classify energy | ClassifyCollisionEnergy(IN, OUT) |
+| Generate multi-part report | RunColliderResearchReport() |
+| View trigger audit log | Reads collision_energy_audit, populated by trg_audit_collision_after_update |
+
+To demonstrate the update audit trigger, open the normal collisionevent table, edit an event's total_energy, save it, then return to the Lab 06 panel and choose **View trigger audit log**. The edit is performed by the existing CRUD interface; MySQL executes the audit trigger automatically.
+
+The app does not create or import SQL objects on startup. If the fourth SQL file has not been imported, Lab 06 endpoints will return a database error explaining that the procedure or audit table is missing.
