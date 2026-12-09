@@ -73,7 +73,7 @@ form{padding:20px}form h3{margin:0 0 14px}
 <label>Energy (GeV)<input id="demoEnergy" type="number" step="any" value="75"></label>
 <label>Timestamp<input id="demoTime" type="datetime-local"></label>
 </div><button class="btn" id="demoInsert">Insert test collision</button><p class="hint">Try 75 GeV to see automatic flagging, or a negative value to see validation reject it.</p></article>
-<article class="labcard"><h3>2. Find collisions above an energy</h3><label>Minimum energy (GeV)<input id="minEnergy" type="number" min="0" step="any" value="50"></label><button class="btn" id="aboveEnergy">Run procedure</button></article>
+<article class="labcard"><h3>2. Find collisions above an energy</h3><label>Minimum energy (GeV)<input id="minEnergy" type="number" min="0" step="any" value="50"></label><button class="btn" id="aboveEnergy">Run parameterized procedure</button><button class="btn alt" id="highEnergy">Show high-energy events (&gt;50 GeV)</button></article>
 <article class="labcard"><h3>3. Count flagged collisions</h3><button class="btn" id="flagCount">Count flagged events</button></article>
 <article class="labcard"><h3>4. Run energy statistics</h3><label>Run ID<input id="statsRun" type="number" min="1" value="1"></label><button class="btn" id="runStats">Get run statistics</button></article>
 <article class="labcard"><h3>5. Classify a collision</h3><label>Event ID<input id="classEvent" type="number" min="1" value="1"></label><button class="btn" id="classify">Classify energy</button></article>
