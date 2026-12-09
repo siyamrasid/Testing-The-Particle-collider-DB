@@ -63,7 +63,12 @@ function friendly(e) {
     default: return [500, e.sqlMessage || e.message];
   }
 }
-const wrap = fn => (req, res) => fn(req, res).catch(e => {\n  console.error(`[API ${req.method} ${req.originalUrl}]`, e.code || '', e.sqlMessage || e.message);\n  if (res.headersSent) return;\n  const [s, m] = friendly(e);\n  res.status(s).json({ error: m, code: e.code || 'INTERNAL_ERROR' });\n});
+const wrap = fn => (req, res) => fn(req, res).catch(e => {
+  console.error(`[API ${req.method} ${req.originalUrl}]`, e.code || '', e.sqlMessage || e.message);
+  if (res.headersSent) return;
+  const [s, m] = friendly(e);
+  res.status(s).json({ error: m, code: e.code || 'INTERNAL_ERROR' });
+});
 
 // keep only real columns of the table; turn '' into NULL; datetime-local "T" into a space
 function clean(t, body, { forCreate }) {
@@ -117,6 +122,12 @@ app.get('/api/lab06/research-report', wrap(async (req, res) => {
   res.json({ topCollisions: sets[0] || [], detectorStats: sets[1] || [], researcherStats: sets[2] || [] });
 }));
 
+// Lightweight endpoint for checking Express + MySQL connectivity.
+app.get('/api/health', wrap(async (req, res) => {
+  await pool.query('SELECT 1 AS database_ok');
+  res.json({ ok: true, database: DB, message: 'API and MySQL connection are working.' });
+}));
+
 // ---- routes
 app.get('/api/tables', wrap(async (req, res) => {
   const out = [];
@@ -161,7 +172,10 @@ app.get('/api/:table/:id', wrap(async (req, res) => {
 app.post('/api/:table', wrap(async (req, res) => {
   const t = getTable(req.params.table);
   if (!t) return res.status(404).json({ error: 'Unknown table' });
-  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {\n    return res.status(400).json({ error: 'Request body must be a JSON object.' });\n  }\n  const data = clean(t, req.body, { forCreate: true });
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+    return res.status(400).json({ error: 'Request body must be a JSON object.' });
+  }
+  const data = clean(t, req.body, { forCreate: true });
   if (!Object.keys(data).length) return res.status(400).json({ error: 'No data supplied' });
   const [r] = await pool.query('INSERT INTO ?? SET ?', [t.name, data]);
   const id = t.columns.find(c => c.name === t.pk).auto ? r.insertId : data[t.pk];
