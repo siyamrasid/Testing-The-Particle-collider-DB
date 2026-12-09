@@ -72,3 +72,18 @@ Database rules are shown as readable messages: a bad foreign key, a duplicate em
 ## CSE311L Lab 06 — Database Automation
 
 The additive Lab 06 extension introduces stored procedures (no-parameter, IN, OUT, IN+OUT, IF/ELSE and a multi-result research report), collision-energy validation triggers, and an update audit trail. It preserves the original INSERT triggers. See [`LAB06_TESTING_GUIDE.md`](LAB06_TESTING_GUIDE.md) for procedure calls, trigger demonstrations and cleanup commands.
+
+
+## Lab 06 dashboard integration
+
+The **Lab 06 · Automation** navigation item connects the stored procedures and trigger-generated records to the web UI through Express API routes:
+
+- High-energy events and caller-selected energy threshold
+- Collision classification and run energy statistics
+- Flag count and trigger-generated `flaggedevent` records
+- Collision update audit history
+- Three-part research report
+
+The existing `collisionevent` CRUD form also demonstrates the validation and audit triggers: inserting/updating a negative energy value is rejected by MySQL; changing an event's energy recalculates its flag and records the update in `collision_energy_audit`.
+
+The Lab 06 SQL migration must be imported into `collider_db` before using these routes. The dashboard integration is not a substitute for running the SQL migration.
