@@ -127,6 +127,7 @@ $('#demoInsert').onclick=async()=>{
  }catch(e){labOut('Trigger validation · Rejected',e.message);}
 };
 $('#aboveEnergy').onclick=()=>labAction('Collisions above selected energy','/api/lab06/above-energy',{method:'POST',body:JSON.stringify({minEnergy:$('#minEnergy').value})});
+$('#highEnergy').onclick=()=>labAction('High-energy collisions · GetHighEnergyCollisions()','/api/lab06/high-energy');
 $('#flagCount').onclick=()=>labAction('Flagged collision count','/api/lab06/flagged-count');
 $('#runStats').onclick=()=>labAction('Run energy statistics','/api/lab06/run-stats/'+encodeURIComponent($('#statsRun').value));
 $('#classify').onclick=()=>labAction('Collision energy classification','/api/lab06/classify/'+encodeURIComponent($('#classEvent').value));
