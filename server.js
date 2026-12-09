@@ -111,6 +111,84 @@ app.get('/api/:table', wrap(async (req, res) => {
   res.json({ total, page, limit, rows });
 }));
 
+// ---- CSE311L Lab 06: stored procedures and trigger-generated data
+// Use one pooled connection for OUT parameters so session variables remain available.
+app.get('/api/lab06/high-energy', wrap(async (req, res) => {
+  const [sets] = await pool.query('CALL GetHighEnergyCollisions()');
+  res.json(Array.isArray(sets[0]) ? sets[0] : []);
+}));
+
+app.get('/api/lab06/flagged', wrap(async (req, res) => {
+  const [rows] = await pool.query(
+    `SELECT fe.event_id, fe.trigger_reason, ce.total_energy, ce.collision_timestamp,
+            ce.run_id, ce.detector_id
+       FROM flaggedevent fe
+       LEFT JOIN collisionevent ce ON ce.event_id = fe.event_id
+      ORDER BY fe.event_id DESC`);
+  res.json(rows);
+}));
+
+app.get('/api/lab06/audit', wrap(async (req, res) => {
+  const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 500);
+  const [rows] = await pool.query(
+    `SELECT audit_id, event_id, old_energy, new_energy, old_is_flagged,
+            new_is_flagged, changed_by, changed_at
+       FROM collision_energy_audit
+      ORDER BY changed_at DESC, audit_id DESC LIMIT ?`, [limit]);
+  res.json(rows);
+}));
+
+app.get('/api/lab06/run-stats/:runId', wrap(async (req, res) => {
+  const runId = Number(req.params.runId);
+  if (!Number.isInteger(runId) || runId < 1) return res.status(400).json({ error: 'Enter a valid positive run ID.' });
+  const conn = await pool.getConnection();
+  try {
+    await conn.query('SET @event_count = 0, @avg_energy = NULL, @max_energy = NULL');
+    await conn.query('CALL GetRunEnergyStats(?, @event_count, @avg_energy, @max_energy)', [runId]);
+    const [[stats]] = await conn.query('SELECT @event_count AS event_count, @avg_energy AS average_energy, @max_energy AS max_energy');
+    res.json(stats);
+  } finally { conn.release(); }
+}));
+
+app.get('/api/lab06/classify/:eventId', wrap(async (req, res) => {
+  const eventId = Number(req.params.eventId);
+  if (!Number.isInteger(eventId) || eventId < 1) return res.status(400).json({ error: 'Enter a valid positive event ID.' });
+  const conn = await pool.getConnection();
+  try {
+    await conn.query('SET @classification = NULL');
+    await conn.query('CALL ClassifyCollisionEnergy(?, @classification)', [eventId]);
+    const [[result]] = await conn.query('SELECT @classification AS classification');
+    res.json(result);
+  } finally { conn.release(); }
+}));
+
+app.get('/api/lab06/research-report', wrap(async (req, res) => {
+  const [sets] = await pool.query('CALL RunColliderResearchReport()');
+  const resultSets = sets.filter(Array.isArray);
+  res.json({
+    highestEnergyEvents: resultSets[0] || [],
+    detectorActivity: resultSets[1] || [],
+    researcherActivity: resultSets[2] || []
+  });
+}));
+
+app.get('/api/lab06/flag-count', wrap(async (req, res) => {
+  const conn = await pool.getConnection();
+  try {
+    await conn.query('SET @flag_count = 0');
+    await conn.query('CALL CountFlaggedCollisions(@flag_count)');
+    const [[result]] = await conn.query('SELECT @flag_count AS flagged_count');
+    res.json(result);
+  } finally { conn.release(); }
+}));
+
+app.get('/api/lab06/above-energy', wrap(async (req, res) => {
+  const minimum = Number(req.query.minimum);
+  if (!Number.isFinite(minimum) || minimum < 0) return res.status(400).json({ error: 'Minimum energy must be zero or greater.' });
+  const [sets] = await pool.query('CALL GetCollisionsAboveEnergy(?)', [minimum]);
+  res.json(Array.isArray(sets[0]) ? sets[0] : []);
+}));
+
 // READ one
 app.get('/api/:table/:id', wrap(async (req, res) => {
   const t = getTable(req.params.table);
