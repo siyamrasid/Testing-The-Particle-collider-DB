@@ -63,7 +63,7 @@ function friendly(e) {
     default: return [500, e.sqlMessage || e.message];
   }
 }
-const wrap = fn => (req, res) => fn(req, res).catch(e => { const [s, m] = friendly(e); res.status(s).json({ error: m }); });
+const wrap = fn => (req, res) => fn(req, res).catch(e => {\n  console.error(`[API ${req.method} ${req.originalUrl}]`, e.code || '', e.sqlMessage || e.message);\n  if (res.headersSent) return;\n  const [s, m] = friendly(e);\n  res.status(s).json({ error: m, code: e.code || 'INTERNAL_ERROR' });\n});
 
 // keep only real columns of the table; turn '' into NULL; datetime-local "T" into a space
 function clean(t, body, { forCreate }) {
@@ -161,7 +161,7 @@ app.get('/api/:table/:id', wrap(async (req, res) => {
 app.post('/api/:table', wrap(async (req, res) => {
   const t = getTable(req.params.table);
   if (!t) return res.status(404).json({ error: 'Unknown table' });
-  const data = clean(t, req.body, { forCreate: true });
+  if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {\n    return res.status(400).json({ error: 'Request body must be a JSON object.' });\n  }\n  const data = clean(t, req.body, { forCreate: true });
   if (!Object.keys(data).length) return res.status(400).json({ error: 'No data supplied' });
   const [r] = await pool.query('INSERT INTO ?? SET ?', [t.name, data]);
   const id = t.columns.find(c => c.name === t.pk).auto ? r.insertId : data[t.pk];
